@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
@@ -37,7 +38,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = colors) {
                 val chapters by produceState<List<Chapter>?>(null) {
                     value = withContext(Dispatchers.IO) {
-                        val json = java.util.zip.GZIPInputStream(assets.open("quran.json.gz")).bufferedReader().use { JSONArray(it.readText()) }
+                        val json = java.util.zip.GZIPInputStream(assets.open("quran.data")).bufferedReader().use { JSONArray(it.readText()) }
                         List(json.length()) { index ->
                             val item = json.getJSONObject(index)
                             val verses = item.getJSONArray("verses")
@@ -60,8 +61,8 @@ class MainActivity : ComponentActivity() {
                             when {
                                 data == null -> CircularProgressIndicator(Modifier.padding(24.dp))
                                 chapter == null -> {
-                                    Text("Quran Reader", Modifier.padding(top = 20.dp), style = MaterialTheme.typography.headlineLarge)
-                                    Text("114 surahs", color = MaterialTheme.colorScheme.primary)
+                                    Text("Quran Reader", Modifier.padding(top = 22.dp), style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Serif)
+                                    Text("${data.size} surahs", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     val bookmark = saved.split(":")
                                     val marked = data.find { it.id == bookmark.firstOrNull()?.toIntOrNull() }
                                     val verse = bookmark.getOrNull(1)?.toIntOrNull()
@@ -103,7 +104,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Reader(chapter: Chapter, start: Int, saved: String, back: () -> Unit, bookmark: (String) -> Unit) {
     TextButton(onClick = back) { Text("‹  All surahs") }
-    Text(chapter.latin, style = MaterialTheme.typography.headlineMedium)
+    Text(chapter.latin, style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Serif)
     Text(chapter.arabic, Modifier.padding(bottom = 12.dp), fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
     HorizontalDivider()
     LazyColumn(state = rememberLazyListState(initialFirstVisibleItemIndex = start)) {
@@ -111,7 +112,7 @@ private fun Reader(chapter: Chapter, start: Int, saved: String, back: () -> Unit
             val reference = "${chapter.id}:${i + 1}"
             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                 Text(verse, Modifier.fillMaxWidth(), textAlign = TextAlign.Right,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 52.sp, textDirection = TextDirection.Rtl))
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 52.sp, fontFamily = FontFamily.Serif, textDirection = TextDirection.Rtl))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(reference, color = MaterialTheme.colorScheme.primary)
