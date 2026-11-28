@@ -19,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
@@ -50,7 +52,8 @@ class MainActivity : ComponentActivity() {
                 var current by rememberSaveable { mutableIntStateOf(0) }
                 var start by rememberSaveable { mutableIntStateOf(0) }
                 var query by rememberSaveable { mutableStateOf("") }
-                var saved by remember { mutableStateOf(prefs.getString("bookmark", "" ).orEmpty()) }
+                var saved by remember { mutableStateOf(prefs.getString("bookmark", "").orEmpty()) }
+                var readingSize by remember { mutableIntStateOf(prefs.getInt("readingSize", 28).coerceIn(22, 38)) }
                 val directoryState = rememberLazyListState()
                 val data = chapters
                 val chapter = data?.find { it.id == current }
@@ -77,8 +80,15 @@ class MainActivity : ComponentActivity() {
                                     if (matches.isEmpty()) Text("No surah found. Try a name or number.")
                                     LazyColumn(state = directoryState) {
                                         items(matches, key = { it.id }) { entry ->
-                                            ListItem(headlineContent = { Text(entry.latin) },
-                                                leadingContent = { Text(entry.id.toString(), color = MaterialTheme.colorScheme.primary) },
+                                            ListItem(headlineContent = { Text(entry.latin, fontWeight = FontWeight.Medium) },
+                                                leadingContent = {
+                                                    Surface(shape = RoundedCornerShape(9.dp),
+                                                        color = MaterialTheme.colorScheme.surfaceContainer) {
+                                                        Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                                                            Text(entry.id.toString(), style = MaterialTheme.typography.labelLarge)
+                                                        }
+                                                    }
+                                                },
                                                 supportingContent = { Text("${entry.verses.size} verses") },
                                                 trailingContent = { Text(entry.arabic, fontSize = 20.sp) },
                                                 modifier = Modifier.clickable { start = 0; current = entry.id })
@@ -87,7 +97,10 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                                 else -> key(chapter.id) {
-                                    Reader(chapter, start, saved, { current = 0 }) { marker ->
+                                    Reader(chapter, start, saved, readingSize, { size ->
+                                        readingSize = size
+                                        prefs.edit().putInt("readingSize", size).apply()
+                                    }, { current = 0 }) { marker ->
                                         saved = if (saved == marker) "" else marker
                                         prefs.edit().putString("bookmark", saved).apply()
                                     }
@@ -102,8 +115,30 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Reader(chapter: Chapter, start: Int, saved: String, back: () -> Unit, bookmark: (String) -> Unit) {
-    TextButton(onClick = back) { Text("‹  All surahs") }
+private fun Reader(
+    chapter: Chapter,
+    start: Int,
+    saved: String,
+    readingSize: Int,
+    onSizeChange: (Int) -> Unit,
+    back: () -> Unit,
+    bookmark: (String) -> Unit
+) {
+    var showSize by rememberSaveable { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = back) { Text("‹  All surahs") }
+        Box {
+            TextButton(onClick = { showSize = true }) { Text("Text size") }
+            DropdownMenu(expanded = showSize, onDismissRequest = { showSize = false }) {
+                for ((label, size) in listOf("Compact" to 22, "Standard" to 28, "Large" to 33, "Extra large" to 38)) {
+                    DropdownMenuItem(text = { Text(label) },
+                        trailingIcon = { if (size == readingSize) Text("✓") },
+                        onClick = { onSizeChange(size); showSize = false })
+                }
+            }
+        }
+    }
     Text(chapter.latin, style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Serif)
     Text(chapter.arabic, Modifier.padding(bottom = 12.dp), fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
     HorizontalDivider()
@@ -112,7 +147,7 @@ private fun Reader(chapter: Chapter, start: Int, saved: String, back: () -> Unit
             val reference = "${chapter.id}:${i + 1}"
             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                 Text(verse, Modifier.fillMaxWidth(), textAlign = TextAlign.Right,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 52.sp, fontFamily = FontFamily.Serif, textDirection = TextDirection.Rtl))
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = readingSize.sp, lineHeight = (readingSize * 1.85f).sp, fontFamily = FontFamily.Serif, textDirection = TextDirection.Rtl))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(reference, color = MaterialTheme.colorScheme.primary)
