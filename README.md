@@ -2,6 +2,8 @@
 
 An offline Android Quran reader built with Kotlin, Jetpack Compose, and Material 3. Browse the full Arabic Quran, search for a surah by Arabic name, transliteration or number, and bookmark a verse to return to it later.
 
+![Surah index and Al-Fatihah reading screen](docs/reader-preview.webp)
+
 ## Try it
 
 1. Open the project in Android Studio with Android SDK 35 installed. Use JDK 17 or 21 for Gradle.
@@ -19,3 +21,5 @@ Run `python3 scripts/check_data.py` to check the edition checksum, chapter seque
 ## Quran text and attribution
 
 The unmodified Arabic dataset is from [quran-json 3.1.2](https://www.npmjs.com/package/quran-json/v/3.1.2) by Risan Bagja Pradana, distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The package credits [The Noble Qur’an Encyclopedia](https://quranenc.com/en/home) for its Uthmani text. The upstream license is included in DATA-LICENSE.txt.
+
+The reading screens use Amiri Quran. Its SIL Open Font License is bundled in the app.
